@@ -10,36 +10,59 @@ function love.load()
     createNewSave()
 
     loadMap("menu")
- 
+
     dj.volume("effect", 1)
 
 end
 
 function love.update(dt)
-    updateAll(dt)
+    -- Use optimized update system if available, otherwise fall back to default
+    if updateOptimized then
+        updateOptimized.updateAll(dt)
+    else
+        updateAll(dt)
+    end
 end
 
 function love.draw()
-    drawBeforeCamera()
+    -- Use optimized draw system if available, otherwise fall back to default
+    if drawOptimized then
+        drawOptimized.drawBeforeCamera()
 
-    cam:attach()
-        drawCamera()
-        if colliderToggle then
-            world:draw()
-            particleWorld:draw()
-        end
-    cam:detach()
+        cam:attach()
+            drawOptimized.drawCamera()
+            if colliderToggle then
+                world:draw()
+                particleWorld:draw()
+            end
+        cam:detach()
 
-    drawAfterCamera()
+        drawOptimized.drawAfterCamera()
+    else
+        drawBeforeCamera()
 
-    local debug = require "src/debug"
-    --debug:d()
-    --debug:single()
+        cam:attach()
+            drawCamera()
+            if colliderToggle then
+                world:draw()
+                particleWorld:draw()
+            end
+        cam:detach()
+
+        drawAfterCamera()
+    end
+
+    -- Debug code (only enabled in development)
+    if love.keyboard.isDown('f1') then
+        local debug = require "src/debug"
+        debug:d()
+    end
 end
 
 function love.keypressed(key)
-    if key == 'q' then
-        --colliderToggle = not (colliderToggle and true);
+    -- Debug collider toggle (development only)
+    if key == 'q' and love.keyboard.isDown('lctrl') then
+        colliderToggle = not colliderToggle
     end
 
     if key == 'escape' then
@@ -70,10 +93,17 @@ function love.keypressed(key)
         reinitSize()
     end
 
+    -- Outfit changing with sprite optimization
     if key == 'r' then
         data.outfit = data.outfit + 1
         if data.outfit > 4 then data.outfit = 1 end
-        sprites.playerSheet = love.graphics.newImage('sprites/player/playerSheet' .. data.outfit .. '.png')
+        
+        -- Use lazy loading if available
+        if sprites.get then
+            sprites.playerSheet = sprites:get('sprites/player/playerSheet' .. data.outfit .. '.png')
+        else
+            sprites.playerSheet = love.graphics.newImage('sprites/player/playerSheet' .. data.outfit .. '.png')
+        end
     end
 
     if key == 'lshift' or key == 'rshift' then

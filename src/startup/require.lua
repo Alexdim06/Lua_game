@@ -4,7 +4,14 @@ function requireAll()
     createCollisionClasses()
 
     -- Load assets, resources, data
-    require("src/startup/resources")
+    -- Use optimized resource loading if available
+    local resourceFile = "src/startup/resourcesLazy"
+    local success, result = pcall(require, resourceFile)
+    if not success then
+        -- Fall back to original resources
+        require("src/startup/resources")
+    end
+    
     require("src/startup/data")
     
     require("src/utilities/cam")
@@ -16,6 +23,19 @@ function requireAll()
     require("src/utilities/utils")
 
     require("src/player")
+    
+    -- Load optimized update and draw systems
+    local updateOptSuccess, updateOpt = pcall(require, "src/updateOptimized")
+    if updateOptSuccess then
+        updateOptimized = updateOpt
+    end
+    
+    local drawOptSuccess, drawOpt = pcall(require, "src/drawOptimized")
+    if drawOptSuccess then
+        drawOptimized = drawOpt
+    end
+    
+    -- Original update and draw as fallback
     require("src/update")
     require("src/draw")
 
@@ -51,5 +71,9 @@ function requireAll()
     require("src/ui/hud")
     require("src/ui/menu")
     require("src/ui/pause")
+
+    -- Initialize performance monitoring
+    require("src/performance/monitor")
+    initPerformanceMonitor()
 
 end
